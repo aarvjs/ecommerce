@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { Product, CartItem, Order, User } from "@/types";
 import { ADMIN_CREDENTIALS } from "@/constants/admin";
 import { products as initialProducts } from "@/data/products";
+import { useTheme } from "next-themes";
 
 interface AppContextType {
   products: Product[];
@@ -43,9 +44,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [wishlist, setWishlist] = useState<Product[]>([]);
   const [compare, setCompare] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
+
+  const { theme: nextTheme, setTheme: setNextTheme } = useTheme();
+  const theme = mounted ? (nextTheme as "light" | "dark" || "light") : "light";
 
   // Dynamic products database
   const [products, setProducts] = useState<Product[]>([]);
@@ -69,14 +72,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const savedOrders = localStorage.getItem("eec_orders");
       if (savedOrders) setOrders(JSON.parse(savedOrders));
-
-      const savedTheme = localStorage.getItem("eec_theme");
-      if (savedTheme) {
-        setTheme(savedTheme as "light" | "dark");
-      } else {
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        setTheme(prefersDark ? "dark" : "light");
-      }
 
       // Load products database
       const savedProducts = localStorage.getItem("eec_products");
@@ -124,17 +119,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Update theme class on HTML element
+  // Initialize and persist theme correctly for next-themes
   useEffect(() => {
-    if (!mounted) return;
-    const root = window.document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
+    if (typeof window !== "undefined") {
+      const savedTheme = localStorage.getItem("theme");
+      const legacyTheme = localStorage.getItem("eec_theme");
+
+      if (!savedTheme) {
+        if (legacyTheme === "light" || legacyTheme === "dark") {
+          localStorage.setItem("theme", legacyTheme);
+          setNextTheme(legacyTheme);
+        } else {
+          localStorage.setItem("theme", "light");
+          setNextTheme("light");
+        }
+      }
     }
-    localStorage.setItem("eec_theme", theme);
-  }, [theme, mounted]);
+  }, [setNextTheme]);
 
   // Sync state helpers to localStorage
   const saveCart = (newCart: CartItem[]) => {
@@ -230,7 +231,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Theme operations
   const toggleTheme = () => {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+    setNextTheme(theme === "dark" ? "light" : "dark");
   };
 
   // Order placement simulation
