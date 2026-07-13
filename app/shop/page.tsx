@@ -13,7 +13,6 @@ import {
   CheckCircle,
   HelpCircle
 } from "lucide-react";
-import { products } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -115,7 +114,7 @@ import { Heart, Check, ShoppingCart } from "lucide-react";
 function ShopContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { addToCart } = useApp();
+  const { products, addToCart } = useApp();
 
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [currentPage, setCurrentPage] = useState(1);
@@ -144,8 +143,8 @@ function ShopContent() {
   }, [searchParams]);
 
   // Unique brands & categories in products for filter checkboxes
-  const uniqueBrands = useMemo(() => Array.from(new Set(products.map((p) => p.brand))).sort(), []);
-  const uniqueCategories = useMemo(() => Array.from(new Set(products.map((p) => p.category))).sort(), []);
+  const uniqueBrands = useMemo(() => Array.from(new Set(products.map((p) => p.brand))).sort(), [products]);
+  const uniqueCategories = useMemo(() => Array.from(new Set(products.map((p) => p.category))).sort(), [products]);
 
   // Filter & Sort Logic
   const filteredProducts = useMemo(() => {
@@ -189,7 +188,7 @@ function ShopContent() {
         if (sortOption === "newest") return (b.newArrival ? 1 : 0) - (a.newArrival ? 1 : 0);
         return 0; // Default Featured sorting (derived from product.featured / list order)
       });
-  }, [selectedCategories, selectedBrands, maxPrice, minRating, onlyInStock, sortOption, searchTerm]);
+  }, [products, selectedCategories, selectedBrands, maxPrice, minRating, onlyInStock, sortOption, searchTerm]);
 
   // Reset pagination on filter change
   useEffect(() => {

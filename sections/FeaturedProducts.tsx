@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { products } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
 import { SectionTitle } from "@/components/Common";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/context/AppContext";
 
 const tabs = [
   { id: "all", label: "All Featured" },
@@ -16,6 +16,7 @@ const tabs = [
 ];
 
 export default function FeaturedProducts() {
+  const { products } = useApp();
   const [activeTab, setActiveTab] = useState("all");
 
   const featured = products.filter((p) => p.featured);

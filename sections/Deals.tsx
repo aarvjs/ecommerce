@@ -4,11 +4,12 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Clock, Flame, ArrowRight, Percent } from "lucide-react";
-import { products } from "@/data/products";
 import { formatPrice } from "@/lib/utils";
 import { Button } from "@/components/Common";
+import { useApp } from "@/context/AppContext";
 
 export default function Deals() {
+  const { products } = useApp();
   // Let's set the target date to 2 days in the future
   const [timeLeft, setTimeLeft] = useState({
     hours: 24,

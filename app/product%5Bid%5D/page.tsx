@@ -14,7 +14,6 @@ import {
   Plus,
   ArrowRight
 } from "lucide-react";
-import { products } from "@/data/products";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
@@ -32,6 +31,7 @@ export default function ProductDetails() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
   const {
+    products,
     addToCart,
     toggleWishlist,
     isInWishlist,
@@ -52,7 +52,7 @@ export default function ProductDetails() {
   const [bundleAddedFeedback, setBundleAddedFeedback] = useState(false);
 
   // Retrieve primary product
-  const product = useMemo(() => products.find((p) => p.id === id), [id]);
+  const product = useMemo(() => products.find((p) => p.id === id), [products, id]);
 
   // Set initial image when product loads
   useEffect(() => {

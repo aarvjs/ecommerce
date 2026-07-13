@@ -25,8 +25,8 @@ function FAQItem({ question, answer, isOpen, onToggle }: FAQItemProps) {
         onClick={onToggle}
         className="w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left font-bold text-sm md:text-base text-foreground cursor-pointer hover:bg-muted transition-colors duration-200"
       >
-        <span className="flex items-center gap-3">
-          <HelpCircle size={18} className="text-secondary flex-shrink-0" />
+        <span className="flex items-start gap-3">
+          <HelpCircle size={18} className="text-secondary flex-shrink-0 mt-0.5" />
           {question}
         </span>
         <ChevronDown size={18} className={cn("text-muted-foreground transition-transform duration-300 flex-shrink-0", isOpen && "rotate-180")} />

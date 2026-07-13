@@ -2,8 +2,11 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { Product, CartItem, Order, User } from "@/types";
+import { ADMIN_CREDENTIALS } from "@/constants/admin";
+import { products as initialProducts } from "@/data/products";
 
 interface AppContextType {
+  products: Product[];
   cart: CartItem[];
   wishlist: Product[];
   compare: Product[];
@@ -12,6 +15,7 @@ interface AppContextType {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   currentUser: User | null;
+  isAdmin: boolean;
   addToCart: (product: Product, quantity?: number, color?: string) => void;
   removeFromCart: (productId: string) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
@@ -24,6 +28,12 @@ interface AppContextType {
   toggleTheme: () => void;
   placeOrder: (shippingAddress: any, paymentMethod: string, discountCode?: string) => Order;
   getOrder: (orderId: string) => Order | undefined;
+  loginUser: (email: string, password: string) => { success: boolean; isAdmin?: boolean; error?: string };
+  registerUser: (name: string, email: string, password: string, phone: string) => { success: boolean; error?: string };
+  logoutUser: () => void;
+  addProduct: (product: Omit<Product, "id" | "reviews" | "reviewsCount" | "rating">) => void;
+  updateProduct: (product: Product) => void;
+  deleteProduct: (productId: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -37,31 +47,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
 
-  // Mock user session
-  const [currentUser] = useState<User>({
-    name: "Alex Sterling",
-    email: "alex.sterling@premium-ecom.com",
-    phone: "+1 (555) 890-2345",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-    addresses: [
-      {
-        id: "addr-1",
-        type: "Home",
-        address: "742 Evergreen Terrace",
-        city: "Springfield",
-        postalCode: "97477",
-        country: "United States"
-      },
-      {
-        id: "addr-2",
-        type: "Work",
-        address: "1 Infinite Loop, Cupertino",
-        city: "San Jose",
-        postalCode: "95014",
-        country: "United States"
-      }
-    ]
-  });
+  // Dynamic products database
+  const [products, setProducts] = useState<Product[]>([]);
+
+  // User and Admin state
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [registeredUsers, setRegisteredUsers] = useState<any[]>([]);
 
   // Load state from localStorage on mount
   useEffect(() => {
@@ -84,6 +76,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else {
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         setTheme(prefersDark ? "dark" : "light");
+      }
+
+      // Load products database
+      const savedProducts = localStorage.getItem("eec_products");
+      if (savedProducts) {
+        setProducts(JSON.parse(savedProducts));
+      } else {
+        setProducts(initialProducts);
+        localStorage.setItem("eec_products", JSON.stringify(initialProducts));
+      }
+
+      // Load users & sessions
+      const savedUser = localStorage.getItem("eec_currentUser");
+      if (savedUser) setCurrentUser(JSON.parse(savedUser));
+
+      const adminSession = localStorage.getItem("eec_isAdmin");
+      if (adminSession === "true") setIsAdmin(true);
+
+      const savedUsers = localStorage.getItem("eec_registeredUsers");
+      if (savedUsers) {
+        setRegisteredUsers(JSON.parse(savedUsers));
+      } else {
+        const defaultUser = {
+          name: "Alex Sterling",
+          email: "alex.sterling@premium-ecom.com",
+          phone: "+1 (555) 890-2345",
+          avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+          addresses: [
+            {
+              id: "addr-1",
+              type: "Home",
+              address: "742 Evergreen Terrace",
+              city: "Springfield",
+              postalCode: "97477",
+              country: "United States"
+            }
+          ],
+          password: "password123"
+        };
+        setRegisteredUsers([defaultUser]);
+        localStorage.setItem("eec_registeredUsers", JSON.stringify([defaultUser]));
       }
     } catch (e) {
       console.error("Could not load from localStorage:", e);
@@ -230,9 +263,111 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return orders.find((o) => o.id === orderId || o.trackingCode === orderId);
   };
 
+  const loginUser = (email: string, password: string) => {
+    if (email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() && password === ADMIN_CREDENTIALS.password) {
+      setIsAdmin(true);
+      localStorage.setItem("eec_isAdmin", "true");
+      setCurrentUser(null);
+      localStorage.removeItem("eec_currentUser");
+      return { success: true, isAdmin: true };
+    }
+
+    const user = registeredUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    if (!user) {
+      return { success: false, error: "Incorrect email coordinates or password." };
+    }
+    if (user.password !== password) {
+      return { success: false, error: "Incorrect email coordinates or password." };
+    }
+
+    setCurrentUser(user);
+    localStorage.setItem("eec_currentUser", JSON.stringify(user));
+    setIsAdmin(false);
+    localStorage.removeItem("eec_isAdmin");
+    return { success: true };
+  };
+
+  const registerUser = (name: string, email: string, password: string, phone: string) => {
+    if (email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase()) {
+      return { success: false, error: "Cannot register using reserved admin coordinates." };
+    }
+    const exists = registeredUsers.some((u) => u.email.toLowerCase() === email.toLowerCase());
+    if (exists) {
+      return { success: false, error: "These email coordinates are already registered." };
+    }
+
+    const newUser = {
+      name,
+      email,
+      phone: phone || "+1 (555) 000-0000",
+      avatar: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150`,
+      addresses: [
+        {
+          id: `addr-${Math.floor(10000 + Math.random() * 90000)}`,
+          type: "Home" as const,
+          address: "1 Infinite Loop, Cupertino",
+          city: "San Jose",
+          postalCode: "95014",
+          country: "United States"
+        }
+      ],
+      password
+    };
+
+    const updatedUsers = [...registeredUsers, newUser];
+    setRegisteredUsers(updatedUsers);
+    localStorage.setItem("eec_registeredUsers", JSON.stringify(updatedUsers));
+
+    setCurrentUser(newUser);
+    localStorage.setItem("eec_currentUser", JSON.stringify(newUser));
+    setIsAdmin(false);
+    localStorage.removeItem("eec_isAdmin");
+    return { success: true };
+  };
+
+  const logoutUser = () => {
+    setCurrentUser(null);
+    setIsAdmin(false);
+    localStorage.removeItem("eec_currentUser");
+    localStorage.removeItem("eec_isAdmin");
+  };
+
+  const addProduct = (newProduct: Omit<Product, "id" | "reviews" | "reviewsCount" | "rating">) => {
+    const nextIdNum = Math.max(...products.map(p => {
+      const num = parseInt(p.id.replace("prod-", ""));
+      return isNaN(num) ? 0 : num;
+    }), 0) + 1;
+
+    const product: Product = {
+      ...newProduct,
+      id: `prod-${nextIdNum}`,
+      rating: 5.0,
+      reviewsCount: 0,
+      reviews: [],
+      specifications: newProduct.specifications || []
+    };
+
+    const updatedProducts = [product, ...products];
+    setProducts(updatedProducts);
+    localStorage.setItem("eec_products", JSON.stringify(updatedProducts));
+  };
+
+  const updateProduct = (updatedProduct: Product) => {
+    const updatedProducts = products.map((p) => (p.id === updatedProduct.id ? updatedProduct : p));
+    setProducts(updatedProducts);
+    localStorage.setItem("eec_products", JSON.stringify(updatedProducts));
+  };
+
+  const deleteProduct = (productId: string) => {
+    const updatedProducts = products.filter((p) => p.id !== productId);
+    setProducts(updatedProducts);
+    localStorage.setItem("eec_products", JSON.stringify(updatedProducts));
+  };
+
   return (
     <AppContext.Provider
       value={{
+        products,
         cart,
         wishlist,
         compare,
@@ -241,6 +376,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         searchQuery,
         setSearchQuery,
         currentUser,
+        isAdmin,
         addToCart,
         removeFromCart,
         updateCartQuantity,
@@ -252,7 +388,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearCompare,
         toggleTheme,
         placeOrder,
-        getOrder
+        getOrder,
+        loginUser,
+        registerUser,
+        logoutUser,
+        addProduct,
+        updateProduct,
+        deleteProduct
       }}
     >
       {children}

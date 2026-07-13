@@ -4,15 +4,16 @@ import React from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation } from "swiper/modules";
 import { ArrowLeft, ArrowRight, Flame } from "lucide-react";
-import { products } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
 import { SectionTitle } from "@/components/Common";
+import { useApp } from "@/context/AppContext";
 
 // Import Swiper styles
 import "swiper/css";
 import "swiper/css/navigation";
 
 export default function Trending() {
+  const { products } = useApp();
   const trendingProducts = products.filter((p) => p.trending);
 
   return (

@@ -13,23 +13,25 @@ import {
   X,
   ChevronDown,
   Trash2,
-  Package
+  Package,
+  Sliders
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn, formatPrice } from "@/lib/utils";
-import { products } from "@/data/products";
 
 const categoriesList = ["Laptop", "Smartphone", "Tablet", "Gaming", "Audio", "Smart Watch", "Camera", "TV"];
 
 export default function Navbar() {
   const {
+    products,
     cart,
     wishlist,
     searchQuery,
     setSearchQuery,
     removeFromCart,
-    currentUser
+    currentUser,
+    isAdmin
   } = useApp();
 
   const [isScrolled, setIsScrolled] = useState(false);
@@ -370,6 +372,18 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
 
+              {/* Admin Panel Link */}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="hidden md:inline-flex p-2.5 rounded-full hover:bg-muted text-foreground transition-all duration-200"
+                  aria-label="Admin Dashboard"
+                  title="Admin Dashboard"
+                >
+                  <Sliders size={18} />
+                </Link>
+              )}
+
               {/* User Dashboard Account */}
               <Link
                 href="/my-account"
@@ -529,11 +543,18 @@ export default function Navbar() {
 
             {/* Bottom details in Mobile Menu */}
             <div className="border-t border-border py-6 mb-4 flex flex-col gap-4">
+              {isAdmin && (
+                <Link href="/admin" className="w-full">
+                  <button className="w-full py-2.5 rounded-full text-xs font-bold bg-primary text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Sliders size={14} /> Admin Dashboard
+                  </button>
+                </Link>
+              )}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <User size={18} className="text-muted-foreground" />
                   <span className="text-sm font-bold text-foreground">
-                    {currentUser ? currentUser.name : "Guest Session"}
+                    {isAdmin ? "Admin Session" : currentUser ? currentUser.name : "Guest Session"}
                   </span>
                 </div>
                 <ThemeToggle />
